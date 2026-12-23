@@ -1,0 +1,705 @@
+/*
+ * OTP Vault: the visual layer. Plain CSS, no framework.
+ * Three colours carry meaning: the accent while a code is entered and checked, green for a code that opens the
+ * vault, red for one that does not. The vault itself is dark steel in both themes: it is an object, not a surface.
+ * No CSS transitions or keyframes: every movement is a GSAP tween answering a real event.
+ */
+.vlt {
+  --vlt-idle: #22d3ee;
+  --vlt-ok: #2be38b;
+  --vlt-err: #ff4d5e;
+  --vlt-font: BlinkMacSystemFont, system-ui, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  /* where each row sits: a card is shorter than a full screen and starts higher */
+  --vlt-y-brand: 34px;
+  --vlt-y-title: 72px;
+  --vlt-y-sub: 106px;
+  --vlt-y-code: 144px;
+  --vlt-y-actions: 214px;
+  --vlt-y-stage: 240px;
+  --vlt-stage-end: 96px;
+  --vlt-done-end: 26px;
+
+  position: relative;
+  width: 390px;
+  height: 700px;
+  overflow: hidden;
+  border-radius: 40px;
+  background: var(--vlt-page);
+  box-shadow:
+    0 0 0 1px var(--vlt-page-ring),
+    var(--vlt-page-shadow);
+  font-family: var(--vlt-font);
+  color: var(--vlt-text);
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.vlt[data-theme='dark'] {
+  --vlt-page: radial-gradient(120% 62% at 50% 66%, #0c2532 0%, #08141d 42%, #04080d 100%);
+  --vlt-page-ring: rgba(255, 255, 255, 0.08);
+  --vlt-page-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 30px 70px -24px rgba(0, 0, 0, 0.7);
+  --vlt-grid: rgba(120, 220, 255, 0.045);
+  --vlt-text: #f2f6f9;
+  --vlt-text-2: rgba(226, 238, 246, 0.62);
+  --vlt-text-3: rgba(226, 238, 246, 0.42);
+  --vlt-box: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  --vlt-box-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --vlt-figure: #ffffff;
+  --vlt-err-text: #ff6b78;
+  --vlt-floor: 0.22;
+}
+
+.vlt[data-theme='light'] {
+  --vlt-page: radial-gradient(120% 62% at 50% 66%, #ffffff 0%, #f1f5f8 46%, #e3e9ef 100%);
+  --vlt-page-ring: rgba(10, 20, 30, 0.07);
+  --vlt-page-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 40px 80px -32px rgba(10, 20, 30, 0.25);
+  --vlt-grid: rgba(20, 60, 90, 0.05);
+  --vlt-text: #0a1218;
+  --vlt-text-2: rgba(10, 18, 24, 0.58);
+  --vlt-text-3: rgba(10, 18, 24, 0.42);
+  --vlt-box: linear-gradient(180deg, #ffffff, #f4f7fa);
+  --vlt-box-edge: inset 0 1px 0 #fff, 0 1px 2px rgba(10, 20, 30, 0.06), 0 6px 14px -8px rgba(10, 20, 30, 0.2);
+  --vlt-figure: #0a1218;
+  --vlt-err-text: #d92d3f;
+  --vlt-floor: 0.3;
+}
+
+.vlt *,
+.vlt *::before,
+.vlt *::after {
+  box-sizing: border-box;
+}
+
+/* a whole screen instead of a card */
+.vlt[data-fill] {
+  --vlt-y-brand: 70px;
+  --vlt-y-title: 148px;
+  --vlt-y-sub: 182px;
+  --vlt-y-code: 222px;
+  --vlt-y-actions: 292px;
+  --vlt-y-stage: 318px;
+  --vlt-stage-end: 118px;
+  --vlt-done-end: 46px;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* a faint circuit grid, strongest round the vault */
+.vlt__bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--vlt-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--vlt-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(70% 46% at 50% 64%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(70% 46% at 50% 64%, #000 0%, transparent 100%);
+}
+
+/* --- header ------------------------------------------------------------------------- */
+.vlt__head {
+  position: relative;
+  z-index: 2;
+}
+
+.vlt__brand {
+  position: absolute;
+  top: var(--vlt-y-brand);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  height: 18px;
+}
+
+.vlt__title {
+  position: absolute;
+  top: var(--vlt-y-title);
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 30px;
+  letter-spacing: -0.5px;
+}
+
+.vlt__sub {
+  position: absolute;
+  top: var(--vlt-y-sub);
+  left: 0;
+  right: 0;
+  height: 20px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--vlt-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vlt__dest {
+  color: var(--vlt-text);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.vlt__err {
+  color: var(--vlt-err-text);
+}
+.vlt__struck {
+  color: var(--vlt-text);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-decoration: line-through;
+  text-decoration-color: var(--vlt-err-text);
+  text-decoration-thickness: 1.5px;
+}
+.vlt__inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--vlt-idle);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vlt-swap {
+  display: inline-grid;
+}
+.vlt-swap__item {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+/* --- the code ------------------------------------------------------------------------- */
+.vlt__code {
+  position: absolute;
+  z-index: 3;
+  top: var(--vlt-y-code);
+  left: 50%;
+  width: 316px;
+  height: 56px;
+  margin-left: -158px;
+}
+
+.vlt__row {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+}
+
+.vlt__box {
+  --lit: 0;
+  --flash: 0;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--vlt-idle);
+  background: var(--vlt-box);
+  border: 1.5px solid color-mix(in srgb, currentColor calc(30% + var(--lit) * 62%), transparent);
+  box-shadow:
+    var(--vlt-box-edge),
+    0 0 calc(var(--lit) * 12px + var(--flash) * 18px) color-mix(in srgb, currentColor calc(var(--lit) * 34% + var(--flash) * 46%), transparent),
+    inset 0 0 calc(var(--lit) * 10px) color-mix(in srgb, currentColor calc(var(--lit) * 20%), transparent);
+}
+.vlt__box[data-filled] {
+  --lit: 1;
+}
+.vlt__box[data-caret] {
+  border-color: currentColor;
+}
+
+.vlt__figure {
+  display: block;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--vlt-figure);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--vlt-figure) 35%, transparent);
+}
+
+.vlt__caret {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 24px;
+  margin: -12px 0 0 -1px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  display: none;
+}
+.vlt__box[data-caret]:not([data-filled]) .vlt__caret {
+  display: block;
+}
+
+/* the bracket that closes round the code while it is checked */
+.vlt__bracket {
+  position: absolute;
+  inset: -11px -13px;
+  color: var(--vlt-idle);
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.vlt__bracket i {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 0 solid currentColor;
+}
+.vlt__bracket i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 6px;
+}
+.vlt__bracket i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 2px 2px 0 0;
+  border-top-right-radius: 6px;
+}
+.vlt__bracket i:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 6px;
+}
+.vlt__bracket i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 6px;
+}
+
+/* a reading: a bar of light crosses the code */
+.vlt__scan {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--vlt-idle) 20%, #fff 50%, var(--vlt-idle) 80%, transparent);
+  box-shadow: 0 0 12px 1px var(--vlt-idle);
+}
+
+/* the answer: a laser line through the code, in its colour */
+.vlt__laser {
+  position: absolute;
+  left: -44px;
+  right: -44px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  color: var(--vlt-idle);
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, currentColor 14%, #fff 50%, currentColor 86%, transparent);
+  box-shadow: 0 0 14px 2px currentColor;
+}
+
+.vlt__input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  opacity: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  cursor: text;
+}
+.vlt__input:disabled,
+.vlt__input:read-only {
+  cursor: default;
+}
+
+/* --- paste / resend ------------------------------------------------------------------- */
+.vlt__actions {
+  position: absolute;
+  z-index: 2;
+  top: var(--vlt-y-actions);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 20px;
+}
+.vlt__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vlt-text-2);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.vlt__link:not(:disabled):hover {
+  color: var(--vlt-text);
+}
+.vlt__link:disabled {
+  cursor: default;
+  color: var(--vlt-text-3);
+}
+.vlt__link:focus-visible,
+.vlt__continue:focus-visible,
+.vlt__inline:focus-visible {
+  outline: 2px solid var(--vlt-idle);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.vlt__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--vlt-text-3);
+}
+
+/* --- the vault: as big as the room above the keyboard allows ---------------------------- */
+.vlt__stage {
+  position: absolute;
+  z-index: 1;
+  top: var(--vlt-y-stage);
+  left: 0;
+  right: 0;
+  bottom: max(var(--keyboard-inset, 0px), var(--vlt-stage-end));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.vlt__vault {
+  position: relative;
+  width: min(372px, calc(100cqh - 8px), calc(100cqw - 18px));
+  aspect-ratio: 1;
+}
+
+.vlt-vault3d {
+  position: absolute;
+  inset: 0;
+  perspective: 760px;
+}
+
+.vlt-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* a leaf of the door: hinged at its outer edge (the door's edge is at 52 / 420 of the drawing) */
+.vlt-leaf {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.vlt-leaf--l {
+  transform-origin: 12.381% 50%;
+}
+.vlt-leaf--r {
+  transform-origin: 87.619% 50%;
+}
+
+/* the cut face along the seam: edge-on while the door is shut, it turns into view with the leaf */
+.vlt-edge {
+  position: absolute;
+  top: 12.381%;
+  height: 75.238%;
+  width: 7.6%;
+  border-radius: 3px;
+}
+.vlt-edge--l {
+  left: 50%;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.4)),
+    linear-gradient(90deg, #a9b2be 0%, #5b636e 7%, #343a42 40%, #22262c 75%, #121418 100%);
+}
+.vlt-edge--r {
+  right: 50%;
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.4)),
+    linear-gradient(270deg, #a9b2be 0%, #5b636e 7%, #343a42 40%, #22262c 75%, #121418 100%);
+}
+
+.vlt__floor {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -7%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--vlt-idle) calc(var(--vlt-floor) * 100%), transparent), transparent);
+  pointer-events: none;
+}
+
+.vlt__glow {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--vlt-ok) 42%, transparent), color-mix(in srgb, var(--vlt-ok) 10%, transparent) 62%, transparent);
+}
+
+/* vault parts: colours come from `color` so one tween changes stroke and glow together */
+.vlt-groove {
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+  color: var(--vlt-idle);
+}
+.vlt-slot {
+  stroke: var(--vlt-idle);
+  stroke-opacity: 0.13;
+}
+.vlt-arc {
+  stroke: currentColor;
+  color: var(--vlt-idle);
+}
+.vlt-comet {
+  stroke: currentColor;
+  color: var(--vlt-idle);
+}
+.vlt-pointer {
+  fill: currentColor;
+  color: var(--vlt-idle);
+}
+.vlt-hub-ring {
+  stroke: currentColor;
+  stroke-opacity: 0.85;
+  color: var(--vlt-idle);
+}
+.vlt-lock {
+  stroke: currentColor;
+  color: var(--vlt-idle);
+}
+.vlt-lock-key {
+  fill: currentColor;
+  stroke: none;
+}
+.vlt-seam {
+  stroke: var(--vlt-ok);
+}
+.vlt-bolt-tip {
+  fill: currentColor;
+  color: var(--vlt-err);
+  opacity: 0;
+}
+.vlt-leaf-shade {
+  fill: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+.vlt-inside {
+  opacity: 0;
+}
+.vlt-stop-ok {
+  stop-color: var(--vlt-ok);
+}
+.vlt-tunnel {
+  stroke: var(--vlt-ok);
+  stroke-opacity: 0.4;
+}
+.vlt-dial-figure {
+  font-family: var(--vlt-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: #e3e8ef;
+  fill-opacity: 0.85;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* --- the card that rises out of the open vault ------------------------------------------ */
+.vlt__card-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.vlt__card {
+  position: relative;
+  width: 268px;
+  padding: 14px 18px 18px;
+  border-radius: 22px;
+  opacity: 0;
+  color: var(--vlt-ok);
+  background: linear-gradient(180deg, rgba(14, 46, 33, 0.74), rgba(5, 22, 15, 0.82));
+  border: 1px solid color-mix(in srgb, var(--vlt-ok) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 34px -4px color-mix(in srgb, var(--vlt-ok) 45%, transparent),
+    0 26px 50px -18px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+.vlt__card-bar {
+  display: flex;
+  gap: 5px;
+  height: 8px;
+}
+.vlt__card-bar i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vlt-ok) 55%, transparent);
+}
+
+.vlt__shield {
+  display: block;
+  width: 50px;
+  height: 54px;
+  margin: 2px auto 8px;
+  overflow: visible;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--vlt-ok) 70%, transparent));
+}
+.vlt__shield-body {
+  fill: color-mix(in srgb, var(--vlt-ok) 18%, transparent);
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.vlt__shield-tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vlt__card-title {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  line-height: 26px;
+  color: #f3fff8;
+}
+.vlt__card-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: rgba(210, 245, 225, 0.62);
+}
+
+.vlt__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-top: 14px;
+}
+.vlt__tile {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vlt-ok) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vlt-ok) 28%, transparent);
+}
+.vlt__tile svg {
+  width: 30px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vlt__tile svg rect {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* --- Continue ------------------------------------------------------------------------- */
+.vlt__done {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  bottom: var(--vlt-done-end);
+  opacity: 0;
+}
+.vlt__continue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 54px;
+  border: 0;
+  border-radius: 27px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: #03200f;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--vlt-ok) 70%, #fff), var(--vlt-ok));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 12px 30px -10px color-mix(in srgb, var(--vlt-ok) 80%, transparent);
+  cursor: pointer;
+}
+.vlt__continue:disabled {
+  cursor: default;
+}
+
+.vlt__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.vlt__count {
+  display: inline-flex;
+}
+
+/* --- fitting narrow screens: the card scales down as one piece ----------------------- */
+.vlt-fit {
+  position: relative;
+  flex: none;
+}
+.vlt-fit__inner {
+  width: 390px;
+  transform-origin: 0 0;
+}
